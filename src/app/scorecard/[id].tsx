@@ -70,7 +70,7 @@ export default function ScorecardScreen() {
   const footer = (
     <>
       <Button label="Knock on the next door" onPress={() => router.replace({ pathname: "/knock", params: { difficulty: "random", first: "0" } })} />
-      <Button label="Back to my street" variant="ghost" onPress={() => router.dismissTo("/(tabs)")} />
+      <Button label="Back home" variant="ghost" onPress={() => router.dismissTo("/(tabs)")} />
     </>
   );
 

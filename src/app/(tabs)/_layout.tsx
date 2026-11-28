@@ -29,7 +29,7 @@ export default function TabsLayout() {
         tabBarItemStyle: { paddingTop: 4 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Street", tabBarIcon: icon("home") }} />
+      <Tabs.Screen name="index" options={{ title: "Knock", tabBarIcon: icon("home") }} />
       <Tabs.Screen name="drills" options={{ title: "Drills", tabBarIcon: icon("albums") }} />
       <Tabs.Screen name="history" options={{ title: "Progress", tabBarIcon: icon("stats-chart") }} />
       <Tabs.Screen name="settings" options={{ title: "Settings", tabBarIcon: icon("settings-sharp") }} />

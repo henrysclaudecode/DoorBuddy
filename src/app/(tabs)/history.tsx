@@ -99,7 +99,7 @@ export default function History() {
 
       <View style={{ gap: space.sm }}>
         <Label>Past doors</Label>
-        {state.knocks.length === 0 ? <Text style={type.small}>No doors yet. Your first knock is on the Street tab.</Text> : null}
+        {state.knocks.length === 0 ? <Text style={type.small}>No doors yet. Your first knock is one tap away on the Knock tab.</Text> : null}
         {state.knocks.map((k) => {
           const win = k.outcome === "win";
           const look = doorFor(k.id);
