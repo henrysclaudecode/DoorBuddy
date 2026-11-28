@@ -207,7 +207,7 @@ function ScoreBody({ sc, win, look, onShowLine }: { sc: Scorecard; win: boolean;
           <Pressable accessibilityRole="button" accessibilityHint="Shows this line in the transcript" onPress={() => onShowLine(sc.tip.turn_index)} style={[styles.said, { backgroundColor: colors.lossSoft }]}>
             <Ionicons name="close-circle" size={20} color={colors.loss} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[type.meta, { color: colors.loss }]}>You said · line {sc.tip.turn_index + 1}</Text>
+              <Text style={[type.meta, { color: colors.loss }]}>You said{sc.tip.turn_index < sc.transcript.length ? ` · line ${sc.tip.turn_index + 1}` : ""}</Text>
               <Text style={type.body}>"{sc.tip.their_line}"</Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color={colors.loss} />
