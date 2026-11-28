@@ -1,5 +1,5 @@
 import { HttpError, json, serve } from "../_shared/http.ts";
-import { callJson, MODELS } from "../_shared/claude.ts";
+import { callJson } from "../_shared/llm.ts";
 import { z } from "../_shared/deps.ts";
 import { industryInfo, PersonaSchema, personaPrompt, rollSeed, startPatience } from "../_shared/persona.ts";
 import type { Turn } from "../_shared/homeowner.ts";
@@ -34,7 +34,7 @@ serve(async ({ req, db, user }) => {
   const info = industryInfo(industry, industryOther);
   const seed = rollSeed(difficulty, firstKnock);
   const generated = await callJson({
-    model: MODELS.homeowner,
+    role: "homeowner",
     system: "You write realistic homeowner personas for door-to-door sales practice. Output only the requested fields.",
     messages: [{ role: "user", content: personaPrompt(seed, info, role) }],
     schema: PersonaSchema,

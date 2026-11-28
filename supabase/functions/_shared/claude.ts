@@ -1,14 +1,14 @@
 import { Anthropic, z, zodOutputFormat } from "./deps.ts";
 
-// Model choices are env-configurable so latency can be tuned in the beta
-// (PRD target: homeowner reply starts within ~1.5 s).
-export const MODELS = {
+// Claude provider (LLM_PROVIDER=anthropic). Model choices are env-configurable
+// so latency can be tuned in the beta (PRD target: reply starts within ~1.5 s).
+export const CLAUDE_MODELS = {
   homeowner: Deno.env.get("HOMEOWNER_MODEL") ?? "claude-opus-5-5",
   scoring: Deno.env.get("SCORING_MODEL") ?? "claude-opus-5-5",
   utility: Deno.env.get("UTILITY_MODEL") ?? "claude-opus-5-5",
 };
 
-type Effort = "low" | "medium" | "high";
+export type Effort = "low" | "medium" | "high";
 
 let client: Anthropic | null = null;
 function anthropic(): Anthropic {
@@ -21,7 +21,7 @@ function anthropic(): Anthropic {
  * Server-side refusal fallback is enabled so a safety decline is retried on a
  * fallback model inside the same request instead of breaking the knock.
  */
-export async function callJson<T extends z.ZodType>(opts: {
+export async function claudeJson<T extends z.ZodType>(opts: {
   model: string;
   system: string;
   messages: Anthropic.Beta.BetaMessageParam[];

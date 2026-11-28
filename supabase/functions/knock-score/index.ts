@@ -1,5 +1,5 @@
 import { HttpError, json, serve } from "../_shared/http.ts";
-import { callJson, MODELS } from "../_shared/claude.ts";
+import { callJson } from "../_shared/llm.ts";
 import { z } from "../_shared/deps.ts";
 import type { Turn } from "../_shared/homeowner.ts";
 import { industryInfo, type Persona, startPatience } from "../_shared/persona.ts";
@@ -47,7 +47,7 @@ serve(async ({ req, db, user }) => {
     };
   } else {
     s = await callJson({
-      model: MODELS.scoring,
+      role: "scoring",
       system: RUBRIC,
       messages: [{
         role: "user",

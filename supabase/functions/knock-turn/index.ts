@@ -1,5 +1,5 @@
 import { HttpError, json, serve } from "../_shared/http.ts";
-import { callJson, MODELS } from "../_shared/claude.ts";
+import { callJson } from "../_shared/llm.ts";
 import { z } from "../_shared/deps.ts";
 import { applyTurn, homeownerSystem, type Turn, TurnSchema, turnNote } from "../_shared/homeowner.ts";
 import { industryInfo, type Persona } from "../_shared/persona.ts";
@@ -32,7 +32,7 @@ serve(async ({ req, db, user }) => {
   const canBook = repTurns >= MIN_REP_TURNS_TO_BOOK[persona.difficulty];
 
   const result = await callJson({
-    model: MODELS.homeowner,
+    role: "homeowner",
     system: homeownerSystem(persona, industryInfo(knock.industry, knock.industry_label), knock.role),
     messages: buildMessages(turns, knock.summary, turnNote(knock.patience, elapsedMs, canBook)),
     schema: TurnSchema,

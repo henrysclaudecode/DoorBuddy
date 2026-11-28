@@ -86,3 +86,40 @@ Deno.test("a win is ignored when it's too early to book", () => {
   const r = applyTurn(60, { ...base, outcome: "win", next_step: "Thursday at 4" }, 1000, false);
   assertEquals([r.status, r.outcome], ["live", null]);
 });
+
+import { toGeminiContents, toGeminiSchema } from "../_shared/gemini.ts";
+import { PersonaSchema } from "../_shared/persona.ts";
+import { TurnSchema } from "../_shared/homeowner.ts";
+import { ScoreSchema } from "../_shared/scoring.ts";
+
+function walk(node: unknown, visit: (n: Record<string, unknown>) => void) {
+  if (Array.isArray(node)) return node.forEach((x) => walk(x, visit));
+  if (node && typeof node === "object") {
+    visit(node as Record<string, unknown>);
+    Object.values(node).forEach((v) => walk(v, visit));
+  }
+}
+
+Deno.test("schemas convert to Gemini's JSON Schema subset", () => {
+  for (const schema of [PersonaSchema, TurnSchema, ScoreSchema]) {
+    const js = toGeminiSchema(schema);
+    assertEquals(js.type, "object");
+    walk(js, (n) => {
+      assertEquals("$schema" in n, false);
+      assertEquals("anyOf" in n, false);
+    });
+  }
+});
+
+Deno.test("nullable fields become type arrays (and nullable enums allow null)", () => {
+  const js = toGeminiSchema(TurnSchema) as { properties: Record<string, { type: unknown; enum?: unknown[] }> };
+  assertEquals(js.properties.next_step.type, ["string", "null"]);
+  assertEquals(js.properties.trust_flag.type, ["string", "null"]);
+  assertEquals(js.properties.trust_flag.enum?.includes(null), true);
+});
+
+Deno.test("chat roles map to Gemini roles", () => {
+  const c = toGeminiContents([{ role: "user", content: "a" }, { role: "assistant", content: "b" }]);
+  assertEquals(c.map((x) => x.role), ["user", "model"]);
+  assertEquals(c[1].parts[0].text, "b");
+});

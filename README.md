@@ -3,7 +3,7 @@
 Door-to-door reps practice on realistic AI homeowners by voice, then get a scorecard that shows exactly where they lost the door. This is the v1 beta MVP from the PRD, built to run in **Expo Go**.
 
 - **App:** Expo SDK 58 + Expo Router (`src/`)
-- **Backend:** Supabase Postgres + Edge Functions (`supabase/`). Claude plays the homeowner and scores the knock. No AI keys ship in the app.
+- **Backend:** Supabase Postgres + Edge Functions (`supabase/`). An LLM plays the homeowner and scores the knock: Google Gemini's free tier for testing, or Claude for the beta, switched with one setting. No AI keys ship in the app.
 
 ## What's in the MVP
 
@@ -22,7 +22,7 @@ Door-to-door reps practice on realistic AI homeowners by voice, then get a score
 
 ### Deliberate Expo Go trade-offs (vs. the PRD)
 
-1. **Speech-to-text runs on the server.** Expo Go can't load native iOS speech recognition, so clips upload to the `transcribe` function (OpenAI `gpt-4o-mini-transcribe`, behind an adapter in `supabase/functions/_shared/stt.ts`). On-device STT can return with a dev build.
+1. **Speech-to-text runs on the server.** Expo Go can't load native iOS speech recognition, so clips upload to the `transcribe` function (Groq Whisper by default, or OpenAI, behind an adapter in `supabase/functions/_shared/stt.ts`). On-device STT can return with a dev build.
 2. **Homeowner voices use on-device iOS TTS** (`expo-speech`) behind a `VoiceAdapter` (`src/lib/voice.ts`). A hosted OpenAI TTS function is already in `supabase/functions/tts`, ready to wire up.
 3. **No sign-in yet.** Each phone gets an anonymous Supabase user; history lives on the phone. Sign in with Apple/Google comes with the EAS dev build (Google sign-in doesn't work in Expo Go).
 4. **No paywall.** The beta is free, per the PRD.
@@ -31,7 +31,9 @@ Door-to-door reps practice on realistic AI homeowners by voice, then get a score
 
 ### 1. Backend (Supabase)
 
-You need the [Supabase CLI](https://supabase.com/docs/guides/cli), a Supabase project, an Anthropic API key and an OpenAI API key (for speech-to-text).
+You need the [Supabase CLI](https://supabase.com/docs/guides/cli) and a Supabase project (free). For a completely free setup, also get a **Gemini API key** (aistudio.google.com, free tier) and a **Groq API key** (console.groq.com, free tier, for speech-to-text). Note: Google may use free-tier content to improve its products, so practice with made-up pitches.
+
+To switch to the paid beta setup later, set `LLM_PROVIDER=anthropic` with `ANTHROPIC_API_KEY`, and `STT_PROVIDER=openai` with `OPENAI_API_KEY`, then redeploy. No code changes.
 
 ```bash
 supabase link --project-ref YOUR-PROJECT-REF
@@ -44,7 +46,7 @@ supabase db push
 In the Supabase dashboard, turn on **Authentication → Sign In / Providers → Allow anonymous sign-ins**.
 
 ```bash
-cp supabase/.env.example supabase/.env   # fill in ANTHROPIC_API_KEY and OPENAI_API_KEY
+cp supabase/.env.example supabase/.env   # fill in GEMINI_API_KEY and GROQ_API_KEY
 ```
 
 ```bash
@@ -75,7 +77,9 @@ Scan the QR code with the camera on your iPhone and it opens in Expo Go (install
 
 Edge Function secrets (see `supabase/.env.example`):
 
-- `HOMEOWNER_MODEL`, `SCORING_MODEL`, `UTILITY_MODEL`: every call defaults to `claude-opus-5-5`, homeowner turns at low effort. The PRD wants replies starting within ~1.5 s; if beta measurements miss that, point `HOMEOWNER_MODEL` at `claude-sonnet-5-5` or `claude-haiku-5-5`.
+- `LLM_PROVIDER`: `gemini` (default, free) or `anthropic`.
+- Gemini: `GEMINI_MODEL` (default `gemini-3.5-flash-lite`, minimal thinking for speed).
+- Claude: `HOMEOWNER_MODEL`, `SCORING_MODEL`, `UTILITY_MODEL` default to `claude-opus-5-5`, homeowner turns at low effort. The PRD wants replies starting within ~1.5 s; if beta measurements miss that, point `HOMEOWNER_MODEL` at `claude-sonnet-5-5` or `claude-haiku-5-5`.
 - `KNOCKS_PER_WEEK_LIMIT` (default 150)
 - Homeowner content (objection seeds, moods, concerns, voices) is in `supabase/functions/_shared/content.ts`. Edit it there after the rep content review.
 
@@ -88,7 +92,7 @@ npm run typecheck && npm test && npm run lint
 Edge Function tests (Deno):
 
 ```bash
-cd supabase/functions && deno test tests/
+cd supabase/functions && deno test --allow-env tests/
 ```
 
 ## Layout
