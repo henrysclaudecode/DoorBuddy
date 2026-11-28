@@ -65,5 +65,7 @@ serve(async ({ req, db, user }) => {
     voice: seed.voice,
     ambience: seed.ambience,
     homeownerName: generated.name,
+    // What you'd see at a real door: who they are and how they look right now.
+    homeowner: { name: generated.name, age: seed.age, gender: seed.voice.gender, mood: seed.mood },
   });
 });

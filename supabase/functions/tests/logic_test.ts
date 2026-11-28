@@ -81,3 +81,8 @@ Deno.test("other industry keeps the typed label", () => {
   assertEquals(industryInfo("other", "Gutter cleaning").label, "Gutter cleaning");
   assertEquals(industryInfo("solar").label, "Solar");
 });
+
+Deno.test("a win is ignored when it's too early to book", () => {
+  const r = applyTurn(60, { ...base, outcome: "win", next_step: "Thursday at 4" }, 1000, false);
+  assertEquals([r.status, r.outcome], ["live", null]);
+});

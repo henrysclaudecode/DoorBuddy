@@ -44,6 +44,7 @@ export interface Scorecard {
   timeline: { turnIndex: number; patience: number; reason: string }[];
   deliveryStats: { talkRatio: number; fillerCount: number; wordsPerMinute: number | null; repWords: number };
   transcript: { speaker: "rep" | "homeowner"; text: string; atMs: number }[];
+  milestones?: { pastBrushOff: boolean; concernFound: boolean; booked: boolean };
   startedAt: string;
   endedAt: string | null;
 }
@@ -56,6 +57,8 @@ export interface KnockRecord {
   total: number | null;
   ending: string;
   scorecard: Scorecard | null;
+  door?: { paint: number; number: number };
+  homeownerName?: string;
   localTranscript: { speaker: "rep" | "homeowner"; text: string; audioUri?: string }[];
 }
 

@@ -100,10 +100,13 @@ export const VOICES = [
   { id: 7, gender: "male", accent: "Pacific Northwest" },
 ] as const;
 
-export const START_PATIENCE: Record<Difficulty, number> = { easy: 65, medium: 50, hard: 38 };
+export const START_PATIENCE: Record<Difficulty, number> = { easy: 60, medium: 45, hard: 32 };
+
+/** Fewest rep lines before a homeowner may agree to a time (most real doors are a no). */
+export const MIN_REP_TURNS_TO_BOOK: Record<Difficulty, number> = { easy: 3, medium: 4, hard: 5 };
 
 export const DIFFICULTY_NOTES: Record<Difficulty, string> = {
-  easy: "You're tough at first like most homeowners, but you warm up quickly to a rep who is relevant, honest and asks good questions.",
-  medium: "You're guarded. You need real relevance and a good answer to your real concern before agreeing to anything.",
-  hard: "You're very hard to win. You test the rep, interrupt rambling, and only agree if they uncover and genuinely resolve your real concern.",
+  easy: "You're tough at first like most homeowners, but you warm up to a rep who is relevant, honest and asks good questions. You still only agree once they've answered what's really on your mind.",
+  medium: "You're guarded and busy. Most reps don't get past you. You only agree after the rep has asked about your real concern, you've told them, and they've answered it well.",
+  hard: "You almost never book with door knockers. You test the rep, cut off rambling, and push back more than once. You only agree if they uncover your real concern, answer it convincingly, and ask clearly for a specific time. A good pitch is still usually a no.",
 };

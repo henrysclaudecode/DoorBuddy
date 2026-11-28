@@ -17,7 +17,7 @@ export const DEFAULT_STATE: AppState = {
   profile: null,
   onboarded: false,
   settings: { sounds: true, captions: true, saveAudio: false, inputMode: "handsfree", reminders: false, reminderHour: 18 },
-  goals: { sessions: 3, approval: 50 },
+  goals: { sessions: 3, approval: 20 },
   knocks: [],
   drills: { date: "", results: [] },
 };

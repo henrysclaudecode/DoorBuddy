@@ -76,9 +76,9 @@ export default function Settings() {
         <ListRow icon="save-outline" label="Save audio" hint="Replay your side of each knock. Stays on this phone." right={<Toggle label="Save audio" value={state.settings.saveAudio} onChange={(saveAudio) => set({ saveAudio })} />} last />
       </ListGroup>
 
-      <ListGroup title="Weekly goals" footer="Approval rate = booked doors ÷ knocks this week. Reminders: at most one a day, no streaks.">
+      <ListGroup title="Weekly goals" footer="Booking rate is booked doors ÷ knocks this week. Practice homeowners are tough, so 20% is a good start. Reminders: at most one a day, no streaks.">
         <ListRow icon="flag-outline" label="Knocks" right={<StepperControl label="knocks per week" value={state.goals.sessions} min={1} max={50} onChange={(sessions) => update((s) => ({ ...s, goals: { ...s.goals, sessions } }))} />} />
-        <ListRow icon="trending-up-outline" label="Approval rate" right={<StepperControl label="approval goal" value={state.goals.approval} min={5} max={100} step={5} format={(v) => `${v}%`} onChange={(approval) => update((s) => ({ ...s, goals: { ...s.goals, approval } }))} />} />
+        <ListRow icon="trending-up-outline" label="Booking rate" right={<StepperControl label="booking rate goal" value={state.goals.approval} min={5} max={100} step={5} format={(v) => `${v}%`} onChange={(approval) => update((s) => ({ ...s, goals: { ...s.goals, approval } }))} />} />
         <ListRow icon="notifications-outline" label="Daily reminder" right={<Toggle label="Daily reminder" value={state.settings.reminders} onChange={toggleReminders} />} last={!state.settings.reminders} />
         {state.settings.reminders ? (
           <ListRow icon="time-outline" label="Remind me at" right={<StepperControl label="reminder time" value={state.settings.reminderHour} min={6} max={22} format={hourLabel} onChange={changeHour} />} last />

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Animated, Platform, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Rect } from "react-native-svg";
 import type { DoorLook } from "../lib/doors";
+import { Homeowner, type HomeownerLook } from "./Homeowner";
 import { colors, font } from "../lib/theme";
 
 const NATIVE = Platform.OS !== "web";
@@ -10,7 +11,7 @@ const NATIVE = Platform.OS !== "web";
  * A painted front door on a porch: house number plaque, porch light, four
  * panels, brass knob and a doormat. `open` swings the leaf; `speaking` brightens the light.
  */
-export function Door({ look, open = false, speaking = false, size = 1 }: { look: DoorLook; open?: boolean; speaking?: boolean; size?: number }) {
+export function Door({ look, open = false, speaking = false, size = 1, person }: { look: DoorLook; open?: boolean; speaking?: boolean; size?: number; person?: HomeownerLook }) {
   const [swing] = useState(() => new Animated.Value(open ? 1 : 0));
   useEffect(() => {
     Animated.timing(swing, { toValue: open ? 1 : 0, duration: 650, useNativeDriver: NATIVE }).start();
@@ -23,7 +24,7 @@ export function Door({ look, open = false, speaking = false, size = 1 }: { look:
   const { door, edge } = look.paint;
 
   return (
-    <View style={{ alignItems: "center" }} accessible accessibilityLabel={`${open ? "Open" : "Closed"} front door${look.number ? `, number ${look.number}` : ""}`}>
+    <View style={{ alignItems: "center" }} accessible accessibilityLabel={`${open ? "Open" : "Closed"} front door${look.number ? `, number ${look.number}` : ""}${person && open ? `, a ${person.mood} homeowner in the doorway` : ""}`}>
       {/* Porch light and number plaque */}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 * size, marginBottom: 8 * size }}>
         <View style={{ alignItems: "center" }}>
@@ -40,6 +41,11 @@ export function Door({ look, open = false, speaking = false, size = 1 }: { look:
       <View style={[styles.frame, { width: w + 14 * size, height: h + 7 * size, padding: 7 * size, paddingBottom: 0 }]}>
         <View style={[styles.hall, { width: w, height: h }]}>
           <View style={[styles.hallLight, { height: h * 0.55 }]} />
+          {person && open ? (
+            <View style={{ position: "absolute", bottom: 0, left: w * 0.5, width: w * 0.48, alignItems: "center" }}>
+              <Homeowner look={person} seed={look.number * 7 + look.paintIndex} width={w * 0.46} />
+            </View>
+          ) : null}
         </View>
         <Animated.View style={[StyleSheet.absoluteFill, { left: 7 * size, top: 7 * size, width: w, height: h, transform: [{ translateX }, { scaleX }] }]}>
           <Svg width={w} height={h} viewBox="0 0 128 210">

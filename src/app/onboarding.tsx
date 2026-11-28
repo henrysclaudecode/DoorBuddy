@@ -7,13 +7,14 @@ import { IndustryPicker, RolePicker } from "../components/ProfilePicker";
 import { Bubble, Button, LessonHeader, Screen } from "../components/ui";
 import { track } from "../lib/analytics";
 import { backendConfigured } from "../lib/api";
-import { doorFor } from "../lib/doors";
+import { lookOf, nextDoor } from "../lib/doors";
 import { useStore } from "../lib/store";
 import { colors, space, type } from "../lib/theme";
 import { ensureMicPermission } from "../lib/useMic";
 
 const STEPS = 4;
-const FIRST_DOOR = doorFor("first-door");
+// The first door shown here is the one you knock on.
+const FIRST_DOOR = nextDoor(null, "first-door");
 
 /** Coach Rae asks; the answer options sit below (Duolingo onboarding). */
 function CoachSays({ children, mood }: { children: string; mood?: "smile" | "cheer" }) {
@@ -44,7 +45,7 @@ export default function Onboarding() {
     update((s) => ({ ...s, onboarded: true, settings: micDenied ? { ...s.settings, inputMode: "text" } : s.settings }));
     track("onboarding_completed", { industry: profile?.industry, role: profile?.role });
     router.replace("/(tabs)");
-    router.push({ pathname: "/knock", params: { difficulty: "random", first: "1" } });
+    router.push({ pathname: "/knock", params: { difficulty: "random", first: "1", paint: String(FIRST_DOOR.paint), number: String(FIRST_DOOR.number) } });
   };
 
   const footer =
@@ -52,7 +53,7 @@ export default function Onboarding() {
     step === 1 ? <Button label="Continue" onPress={() => setStep(2)} /> :
     step === 2 ? (micDenied
       ? <Button label="Continue by typing" onPress={() => setStep(3)} />
-      : <><Button label="Allow microphone" icon="mic" onPress={askMic} /><Button label="Not now, I'll type" variant="ghost" onPress={() => { setMicDenied(true); setStep(3); }} /></>) :
+      : <Button label="Allow microphone" icon="mic" onPress={askMic} />) :
     <Button label="Knock on the door" onPress={firstKnock} />;
 
   return (
@@ -82,7 +83,7 @@ export default function Onboarding() {
             <Text style={type.bodyBold}>Nothing is ever recorded at real doors</Text>
             <Text style={type.small}>You talk to practice homeowners only. Your words are turned into text so they can answer, and your audio isn't saved unless you turn that on.</Text>
           </View>
-          {micDenied ? <Text style={[type.small, { color: colors.loss }]}>No mic access. You can type instead and turn the mic on later in iOS Settings</Text> : null}
+          {micDenied ? <Text style={[type.small, { color: colors.loss }]}>No mic access. You can still practice by typing, and turn the mic on later in iOS Settings</Text> : null}
         </>
       )}
 
@@ -90,7 +91,7 @@ export default function Onboarding() {
         <>
           <CoachSays mood="cheer">Someone's home. Get past the brush-off, find what's really bugging them, then ask for a time.</CoachSays>
           <View style={{ alignItems: "center", paddingTop: space.lg }}>
-            <Door look={FIRST_DOOR} size={0.85} />
+            <Door look={lookOf(FIRST_DOOR)} size={0.85} />
           </View>
           <Text style={[type.small, { textAlign: "center" }]}>Your first door always leans easy. No account needed.</Text>
         </>

@@ -2,14 +2,15 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Door } from "../components/Door";
-import { Bubble, Button, FeedbackPanel, LessonHeader } from "../components/ui";
+import { Button, FeedbackPanel } from "../components/ui";
+import type { HomeownerLook } from "../components/Homeowner";
 import { Waveform } from "../components/Waveform";
 import { track } from "../lib/analytics";
 import { api, ApiError, type KnockStart } from "../lib/api";
-import { doorFor, NEUTRAL_DOOR } from "../lib/doors";
+import { lookOf, nextDoor } from "../lib/doors";
 import { play, startAmbience, stopAmbience } from "../lib/sounds";
 import { useStore } from "../lib/store";
 import { colors, font, radius, space, type } from "../lib/theme";
@@ -21,10 +22,11 @@ type Phase = "approach" | "homeowner" | "rep" | "thinking" | "closing" | "result
 type Line = KnockRecord["localTranscript"][number];
 
 // Live milestones on the lesson bar. Patience itself stays hidden until the scorecard.
-const MILESTONES = ["Past the brush-off", "Real concern found", "Booked"] as const;
+const MILESTONES = ["Past the brush-off", "Found the real concern", "Booked"] as const;
+const MOOD_LINE = { friendly: "Seems friendly", rushed: "Looks rushed", suspicious: "Looks suspicious", hostile: "Looks annoyed" };
 
 export default function Knock() {
-  const params = useLocalSearchParams<{ difficulty?: DifficultyPick; first?: string }>();
+  const params = useLocalSearchParams<{ difficulty?: DifficultyPick; first?: string; paint?: string; number?: string }>();
   const { state, update } = useStore();
   const { settings, profile } = state;
   const mic = useMic();
@@ -32,12 +34,19 @@ export default function Knock() {
   const [phase, setPhase] = useState<Phase>("approach");
   const [open, setOpen] = useState(false);
   const [lines, setLines] = useState<Line[]>([]);
-  const [caption, setCaption] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [homeownerName, setHomeownerName] = useState<string | null>(null);
-  const [doorLook, setDoorLook] = useState(NEUTRAL_DOOR);
+  // The door picked on home (a new color every knock); fall back to picking one here.
+  const [doorRef] = useState(() =>
+    params.paint != null && params.number != null
+      ? { paint: Number(params.paint), number: Number(params.number) }
+      : nextDoor(state.knocks[0]?.door ?? null, `knock-${state.knocks.length}`),
+  );
+  const doorLook = lookOf(doorRef);
+  const [person, setPerson] = useState<HomeownerLook | null>(null);
+  const logRef = useRef<ScrollViewInstance | null>(null);
   const [reached, setReached] = useState(0); // milestones reached, 0..3
   const [toast, setToast] = useState<string | null>(null);
   const [result, setResult] = useState<{ outcome: "win" | "loss"; ending: string } | null>(null);
@@ -87,17 +96,9 @@ export default function Knock() {
   const homeownerSays = async (text: string) => {
     if (!alive.current || !knock.current) return;
     setPhase("homeowner");
-    setCaption(text);
     addLine({ speaker: "homeowner", text });
     await playbackMode();
     await deviceVoice.speak(text, knock.current.voice);
-  };
-
-  const replay = async () => {
-    if (!knock.current || !caption || phase !== "rep") return;
-    await mic.stop().catch(() => null);
-    await deviceVoice.speak(caption, knock.current.voice);
-    listen();
   };
 
   /** Scores in the background while the result panel shows; resolves to the record id. */
@@ -107,11 +108,11 @@ export default function Knock() {
       let record: KnockRecord;
       try {
         const sc = await api.score(k.knockId);
-        record = { id: k.knockId, startedAt: k.startedAt, outcome: sc.outcome, total: sc.total, ending: sc.ending, scorecard: sc, localTranscript: linesRef.current };
+        record = { id: k.knockId, startedAt: k.startedAt, outcome: sc.outcome, total: sc.total, ending: sc.ending, scorecard: sc, door: doorRef, homeownerName: k.homeownerName, localTranscript: linesRef.current };
         track("knock_completed", { outcome: sc.outcome, score: sc.total, difficulty: sc.difficulty, industry: profile?.industry });
       } catch {
         // Dropped connection: keep the transcript; scoring can be retried from the scorecard.
-        record = { id: k.knockId, startedAt: k.startedAt, outcome: "loss", total: null, ending: "Connection dropped", scorecard: null, localTranscript: linesRef.current };
+        record = { id: k.knockId, startedAt: k.startedAt, outcome: "loss", total: null, ending: "Connection dropped", scorecard: null, door: doorRef, homeownerName: k.homeownerName, localTranscript: linesRef.current };
       }
       if (state.knocks.length === 0) track("first_knock");
       update((s) => ({ ...s, knocks: [record, ...s.knocks.filter((x) => x.id !== record.id)] }));
@@ -223,7 +224,7 @@ export default function Knock() {
       const k = await starting;
       knock.current = k;
       setHomeownerName(k.homeownerName);
-      setDoorLook(doorFor(k.knockId));
+      if (k.homeowner) setPerson({ age: k.homeowner.age, gender: k.homeowner.gender, mood: k.homeowner.mood });
       if (!alive.current) return;
       await play("footsteps", sounds);
       startAmbience(k.ambience, sounds);
@@ -255,12 +256,12 @@ export default function Knock() {
   const yourTurn = phase === "rep";
   const busy = phase === "closing" || phase === "result";
   const showCaptions = settings.captions || mode === "text";
-  const lastRep = [...lines].reverse().find((l) => l.speaker === "rep");
+  const name = homeownerName ?? "They";
   const status =
     phase === "approach" ? (homeownerName ? "Someone's coming to the door" : "Knocking") :
-    phase === "homeowner" ? `${homeownerName ?? "They"} is talking` :
-    phase === "rep" ? (mode === "handsfree" ? (mic.recording ? "Listening, just talk" : "Your turn") : mode === "hold" ? "Hold the button and talk" : "Your turn") :
-    phase === "thinking" ? `${homeownerName ?? "They"} is thinking` :
+    phase === "homeowner" ? `${name} is talking` :
+    phase === "rep" ? (mode === "handsfree" ? (mic.recording ? "Listening, just talk" : "Your turn") : mode === "hold" ? "Hold the button and talk" : "Your turn to type") :
+    phase === "thinking" ? `${name} is thinking` :
     phase === "closing" ? "The door closes" : "";
 
   const sendDraft = () => {
@@ -281,54 +282,72 @@ export default function Knock() {
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.top}>
-        <View style={{ height: 22, justifyContent: "flex-end", paddingLeft: 42 }}>
-          {toast ? <Text style={styles.toast} accessibilityLiveRegion="polite">{toast}</Text> : null}
-        </View>
-        <LessonHeader
-          onClose={busy ? undefined : walkAway}
-          value={reached / 3}
-          checkpoints={2}
-          label={`Milestones: ${reached} of 3`}
-          right={
-            <Pressable
-              accessibilityRole="switch"
-              accessibilityState={{ checked: settings.captions }}
-              accessibilityLabel="Captions"
-              onPress={() => update((s) => ({ ...s, settings: { ...s.settings, captions: !s.settings.captions } }))}
-              style={[styles.cc, settings.captions && { borderColor: colors.accent, backgroundColor: colors.accentSoft }]}
-              hitSlop={8}
-            >
-              <Text style={[styles.ccText, settings.captions && { color: colors.accent }]}>CC</Text>
-            </Pressable>
-          }
-        />
-      </View>
-
-      <View style={styles.body}>
-        <View style={{ gap: 2 }}>
-          <Text style={type.title}>{homeownerName ? `No. ${doorLook.number} · ${homeownerName}` : "Knock knock"}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Walk away (counts as rejected)" onPress={walkAway} disabled={busy} hitSlop={12} style={{ opacity: busy ? 0.3 : 1 }}>
+          <Ionicons name="close" size={28} color={colors.muted} />
+        </Pressable>
+        <View style={{ flex: 1, alignItems: "center" }}>
+          <Text style={type.h2} numberOfLines={1}>{homeownerName ? `${homeownerName}'s door` : "Knock knock"}</Text>
           <Text style={[type.small, { color: colors.muted }]} accessibilityLiveRegion="polite">{status}</Text>
         </View>
-
-        <View style={styles.stage}>
-          {showCaptions && caption ? (
-            <Bubble tail="bottom" onSpeaker={yourTurn ? replay : undefined} style={styles.homeBubble}>
-              <Text style={styles.caption}>{caption}</Text>
-            </Bubble>
-          ) : null}
-          <Door look={doorLook} open={open} speaking={phase === "homeowner"} size={0.78} />
-        </View>
-
-        {lastRep ? (
-          <View style={styles.youBubble}><Text style={styles.youText} numberOfLines={3}>{lastRep.text}</Text></View>
-        ) : null}
-        {notice ? <Text style={[type.small, { color: colors.accent, textAlign: "center" }]}>{notice}</Text> : null}
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityState={{ checked: settings.captions }}
+          accessibilityLabel="Captions"
+          onPress={() => update((s) => ({ ...s, settings: { ...s.settings, captions: !s.settings.captions } }))}
+          style={[styles.cc, settings.captions && { borderColor: colors.accent, backgroundColor: colors.accentSoft }]}
+          hitSlop={8}
+        >
+          <Text style={[styles.ccText, settings.captions && { color: colors.accent }]}>CC</Text>
+        </Pressable>
       </View>
+
+      {/* Labeled milestone path: what you've achieved at this door so far. */}
+      <View style={styles.steps} accessibilityLabel={`Milestones reached: ${reached} of 3`}>
+        {MILESTONES.map((m, i) => {
+          const done = reached > i;
+          const fresh = toast === m;
+          return (
+            <View key={m} style={[styles.step, done && styles.stepDone, fresh && styles.stepFresh]}>
+              <Ionicons name={done ? "checkmark-circle" : "ellipse-outline"} size={16} color={done ? (i === 2 ? colors.win : colors.accent) : colors.borderStrong} />
+              <Text style={[styles.stepText, done && { color: i === 2 ? colors.win : colors.accent }]} numberOfLines={2}>{m}</Text>
+            </View>
+          );
+        })}
+      </View>
+
+      <View style={styles.doorRow}>
+        <Door look={doorLook} open={open} speaking={phase === "homeowner"} size={0.56} person={person ?? undefined} />
+        {person ? (
+          <View style={styles.who}>
+            <Text style={type.bodyBold}>{homeownerName}</Text>
+            <Text style={[type.small, { color: colors.muted }]}>{MOOD_LINE[person.mood]}</Text>
+          </View>
+        ) : null}
+      </View>
+
+      {/* Live transcript fills the space between the door and the controls. */}
+      <ScrollView ref={logRef} style={styles.log} contentContainerStyle={styles.logContent} onContentSizeChange={() => logRef.current?.scrollToEnd({ animated: true })}>
+        {lines.map((l, i) =>
+          l.speaker === "homeowner" ? (
+            <View key={i} style={styles.homeBubble}>
+              {showCaptions ? <Text style={styles.homeText}>{l.text}</Text> : (
+                <Pressable accessibilityRole="button" accessibilityLabel={`Hear ${name} again`} onPress={() => knock.current && deviceVoice.speak(l.text, knock.current.voice)} style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
+                  <Ionicons name="volume-high" size={18} color={colors.accent} /><Text style={[styles.homeText, { color: colors.muted }]}>{name} said something</Text>
+                </Pressable>
+              )}
+            </View>
+          ) : (
+            <View key={i} style={styles.repBubble}><Text style={styles.repText}>{l.text}</Text></View>
+          ),
+        )}
+        {phase === "thinking" ? <View style={styles.homeBubble}><Text style={[styles.homeText, { color: colors.muted }]}>…</Text></View> : null}
+        {notice ? <Text style={[type.small, { color: colors.accent, textAlign: "center" }]}>{notice}</Text> : null}
+      </ScrollView>
 
       {phase === "result" && result ? (
         <FeedbackPanel
           tone={result.outcome === "win" ? "win" : "loss"}
-          title={result.outcome === "win" ? "Booked" : "Door closed"}
+          title={result.outcome === "win" ? "Booked" : "Rejected"}
           action="See your scorecard"
           onAction={continueToScore}
           loading={scoring}
@@ -374,11 +393,11 @@ export default function Knock() {
               <Pressable onPress={() => setMode("handsfree")} accessibilityRole="button" hitSlop={8}><Text style={styles.link}>Use my voice</Text></Pressable>
             ) : (
               <>
-                <Pressable onPress={() => setMode("text")} accessibilityRole="button" hitSlop={8}><Text style={styles.link}>Can't speak now</Text></Pressable>
-                <Text style={styles.dot}>·</Text>
                 <Pressable onPress={() => setMode(mode === "hold" ? "handsfree" : "hold")} accessibilityRole="button" hitSlop={8}>
                   <Text style={styles.link}>{mode === "hold" ? "Go hands-free" : "Hold to talk"}</Text>
                 </Pressable>
+                <Text style={styles.dot}>·</Text>
+                <Pressable onPress={() => setMode("text")} accessibilityRole="button" hitSlop={8}><Text style={styles.link}>Type instead</Text></Pressable>
               </>
             )}
           </View>
@@ -390,16 +409,22 @@ export default function Knock() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  top: { paddingHorizontal: space.lg, paddingTop: space.xs },
-  toast: { fontFamily: font.bold, fontSize: 13, color: colors.accent },
+  top: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingTop: space.sm },
   cc: { width: 40, height: 30, borderRadius: 8, borderWidth: 2, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
   ccText: { fontFamily: font.heavy, fontSize: 12, color: colors.muted },
-  body: { flex: 1, paddingHorizontal: space.lg, paddingTop: space.md, gap: space.md },
-  stage: { flex: 1, alignItems: "center", justifyContent: "flex-end", gap: space.lg, paddingBottom: space.sm },
-  homeBubble: { alignSelf: "stretch" },
-  caption: { fontFamily: font.bold, fontSize: 18, lineHeight: 25, color: colors.text },
-  youBubble: { alignSelf: "flex-end", maxWidth: "85%", backgroundColor: colors.accentSoft, borderRadius: radius.lg, borderBottomRightRadius: 6, paddingHorizontal: space.lg, paddingVertical: space.md },
-  youText: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: colors.text },
+  steps: { flexDirection: "row", gap: space.xs, paddingHorizontal: space.lg, paddingTop: space.md },
+  step: { flex: 1, flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 6, paddingHorizontal: 6, borderRadius: radius.sm, borderWidth: 2, borderColor: colors.border },
+  stepDone: { borderColor: colors.accentSoft, backgroundColor: colors.accentSoft },
+  stepFresh: { borderColor: colors.accent },
+  stepText: { flex: 1, fontFamily: font.bold, fontSize: 11, lineHeight: 14, color: colors.muted },
+  doorRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: space.lg, paddingTop: space.md },
+  who: { paddingBottom: space.xl, gap: 2, maxWidth: 140 },
+  log: { flex: 1, marginTop: space.sm },
+  logContent: { paddingHorizontal: space.lg, paddingVertical: space.sm, gap: space.sm, flexGrow: 1, justifyContent: "flex-end" },
+  homeBubble: { alignSelf: "flex-start", maxWidth: "85%", backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, borderRadius: radius.lg, borderBottomLeftRadius: 6, paddingHorizontal: space.md, paddingVertical: 10 },
+  homeText: { fontFamily: font.bold, fontSize: 16, lineHeight: 22, color: colors.text },
+  repBubble: { alignSelf: "flex-end", maxWidth: "85%", backgroundColor: colors.accentSoft, borderRadius: radius.lg, borderBottomRightRadius: 6, paddingHorizontal: space.md, paddingVertical: 10 },
+  repText: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, color: colors.text },
   controls: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.lg, gap: space.md, borderTopWidth: 2, borderTopColor: colors.border },
   mic: { alignSelf: "center", width: 200, height: 72, borderRadius: 20, backgroundColor: colors.accent, borderBottomWidth: 5, borderBottomColor: colors.accentEdge, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.md },
   micLive: { backgroundColor: colors.win, borderBottomColor: colors.winEdge },

@@ -88,6 +88,12 @@ ${transcriptText(turns)}`,
       ...turns.flatMap((t, i) => t.speaker === "homeowner" && i > 0 ? [{ turnIndex: i, patience: t.patience ?? start, reason: t.reason ?? "" }] : []),
     ],
     deliveryStats: delivery,
+    // How far the rep got: shown as the labeled milestone path on the scorecard.
+    milestones: {
+      pastBrushOff: knock.outcome === "win" || turns.some((t) => t.concern) || turns.filter((t) => t.speaker === "homeowner").length >= 3,
+      concernFound: turns.some((t) => t.concern),
+      booked: knock.outcome === "win",
+    },
     transcript: turns.map((t) => ({ speaker: t.speaker, text: t.text, atMs: t.atMs })),
     startedAt: knock.started_at,
     endedAt: knock.ended_at,

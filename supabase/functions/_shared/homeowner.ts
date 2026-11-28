@@ -56,8 +56,9 @@ How you behave:
 }
 
 /** Per-turn situational note, appended after the conversation so the cached prefix stays stable. */
-export function turnNote(patience: number, elapsedMs: number): string {
+export function turnNote(patience: number, elapsedMs: number, canBook = true): string {
   const lines = [`[Your current patience: ${patience}/100.]`];
+  if (!canBook) lines.push("[It's far too early to agree to anything. Do not agree to a time on this turn, whatever the rep says.]");
   if (elapsedMs >= HARD_STOP_MS) {
     lines.push("[You've been at the door far too long. End it now, in character (e.g. \"I'm too busy, I can't talk any more\") and close the door. outcome must be door_closed.]");
   } else if (elapsedMs >= IMPATIENT_MS) {
@@ -74,7 +75,7 @@ export interface ApplyResult {
 }
 
 /** Server-side rules win over the model: clamps patience and enforces the hard stop. */
-export function applyTurn(prev: number, r: TurnResult, elapsedMs: number): ApplyResult {
+export function applyTurn(prev: number, r: TurnResult, elapsedMs: number, canBook = true): ApplyResult {
   const patience = Math.max(0, Math.min(100, prev + r.patience_delta));
   if (elapsedMs >= HARD_STOP_MS) {
     return { patience, status: "ended", outcome: "loss", ending: "Ran out of time: the homeowner ended it at 7 minutes" };
@@ -82,7 +83,7 @@ export function applyTurn(prev: number, r: TurnResult, elapsedMs: number): Apply
   if (r.trust_flag === "abuse") {
     return { patience: 0, status: "ended", outcome: "loss", ending: "Homeowner shut the door after abusive language" };
   }
-  if (r.outcome === "win" && r.next_step) {
+  if (r.outcome === "win" && r.next_step && canBook) {
     return { patience, status: "ended", outcome: "win", ending: `Booked: ${r.next_step}` };
   }
   if (r.outcome === "door_closed" || patience <= 0) {

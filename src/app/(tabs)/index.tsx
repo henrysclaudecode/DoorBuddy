@@ -7,7 +7,7 @@ import { Door } from "../../components/Door";
 import { INDUSTRY_ICONS } from "../../components/ProfilePicker";
 import { Button, Card, Screen } from "../../components/ui";
 import { DRILLS_PER_DAY } from "../../lib/content";
-import { doorFor } from "../../lib/doors";
+import { lookOf, nextDoor } from "../../lib/doors";
 import { dateKey, statsForWeek, weekStart } from "../../lib/stats";
 import { useStore } from "../../lib/store";
 import { colors, font, radius, space, type } from "../../lib/theme";
@@ -27,12 +27,12 @@ export default function Home() {
   const week = statsForWeek(state.knocks, weekStart(new Date()));
   const drillsDone = state.drills.date === dateKey(new Date()) ? state.drills.results.length : 0;
   const current = DIFFICULTIES.find((d) => d.key === difficulty)!;
-  // A new painted door after every knock.
-  const nextDoor = doorFor(`next-${state.knocks.length}`);
+  // A new painted door after every knock, never the same color twice in a row.
+  const door = nextDoor(state.knocks[0]?.door ?? null, `next-${state.knocks.length}-${state.knocks[0]?.id ?? ""}`);
 
   const knock = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
-    router.push({ pathname: "/knock", params: { difficulty, first: state.knocks.length === 0 ? "1" : "0" } });
+    router.push({ pathname: "/knock", params: { difficulty, first: state.knocks.length === 0 ? "1" : "0", paint: String(door.paint), number: String(door.number) } });
   };
 
   return (
@@ -42,21 +42,14 @@ export default function Home() {
           <Ionicons name={INDUSTRY_ICONS[state.profile?.industry ?? "other"] ?? "briefcase-outline"} size={20} color={colors.secondary} />
           <Text style={styles.statText} numberOfLines={1}>{state.profile?.industryLabel}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${week.knocks} of ${state.goals.sessions} knocks this week, approval ${week.approvalRate ?? 0} percent. See progress`} onPress={() => router.push("/(tabs)/history")} style={styles.statsRight}>
-          <View style={styles.stat}>
-            <Ionicons name="flag" size={18} color={colors.accent} />
-            <Text style={[styles.statText, { color: colors.accent }]}>{week.knocks}/{state.goals.sessions}</Text>
-          </View>
-          <View style={styles.stat}>
-            <Ionicons name="checkmark-circle" size={18} color={colors.win} />
-            <Text style={[styles.statText, { color: colors.win }]}>{week.approvalRate == null ? "–" : `${week.approvalRate}%`}</Text>
-          </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="See your progress" onPress={() => router.push("/(tabs)/history")} hitSlop={8}>
+          <Text style={[styles.statText, { color: colors.accent }]}>{week.knocks} of {state.goals.sessions} knocks this week</Text>
         </Pressable>
       </View>
 
       {/* The one thing on this screen: a door, who might open it, and the Knock button. */}
       <View style={styles.hero}>
-        <Door look={nextDoor} size={1} />
+        <Door look={lookOf(door)} size={1} />
       </View>
 
       <View style={{ gap: space.sm }}>
@@ -97,7 +90,6 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   stats: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
-  statsRight: { flexDirection: "row", gap: space.lg },
   stat: { flexDirection: "row", alignItems: "center", gap: 6, maxWidth: 170 },
   statText: { fontFamily: font.bold, fontSize: 15, color: colors.secondary },
   hero: { alignItems: "center", paddingTop: space.lg },

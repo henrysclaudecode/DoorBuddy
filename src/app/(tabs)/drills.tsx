@@ -99,7 +99,7 @@ export default function Drills() {
             </View>
           ))}
         </View>
-        <Text style={[type.small, { textAlign: "center", color: colors.muted }]}>Drills never count toward your approval rate</Text>
+        <Text style={[type.small, { textAlign: "center", color: colors.muted }]}>Drills never count toward your booking rate</Text>
       </Screen>
     );
   }

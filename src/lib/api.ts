@@ -68,6 +68,7 @@ export interface KnockStart {
   voice: { id: number; gender: "female" | "male"; accent: string };
   ambience: "none" | "dog" | "tv";
   homeownerName: string;
+  homeowner?: { name: string; age: number; gender: "female" | "male"; mood: "friendly" | "rushed" | "suspicious" | "hostile" };
 }
 
 export interface TurnReply {

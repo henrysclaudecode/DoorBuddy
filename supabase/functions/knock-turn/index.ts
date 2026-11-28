@@ -3,6 +3,7 @@ import { callJson, MODELS } from "../_shared/claude.ts";
 import { z } from "../_shared/deps.ts";
 import { applyTurn, homeownerSystem, type Turn, TurnSchema, turnNote } from "../_shared/homeowner.ts";
 import { industryInfo, type Persona } from "../_shared/persona.ts";
+import { MIN_REP_TURNS_TO_BOOK } from "../_shared/content.ts";
 import { buildMessages } from "../_shared/messages.ts";
 
 const Body = z.object({
@@ -27,16 +28,19 @@ serve(async ({ req, db, user }) => {
   const elapsedMs = Date.now() - new Date(knock.started_at).getTime();
   const turns = [...(knock.turns as Turn[]), { speaker: "rep", text, atMs: elapsedMs, durationMs } as Turn];
 
+  const repTurns = turns.filter((t) => t.speaker === "rep").length;
+  const canBook = repTurns >= MIN_REP_TURNS_TO_BOOK[persona.difficulty];
+
   const result = await callJson({
     model: MODELS.homeowner,
     system: homeownerSystem(persona, industryInfo(knock.industry, knock.industry_label), knock.role),
-    messages: buildMessages(turns, knock.summary, turnNote(knock.patience, elapsedMs)),
+    messages: buildMessages(turns, knock.summary, turnNote(knock.patience, elapsedMs, canBook)),
     schema: TurnSchema,
     maxTokens: 1500, // per-turn token cap
     effort: "low",
   });
 
-  const applied = applyTurn(knock.patience, result, elapsedMs);
+  const applied = applyTurn(knock.patience, result, elapsedMs, canBook);
   // Sticky: once the real concern is out, it stays out. Shown live as a milestone.
   const concernRevealed = result.concern_revealed || (knock.turns as Turn[]).some((t) => t.concern);
   turns[turns.length - 1].trustFlag = result.trust_flag;
