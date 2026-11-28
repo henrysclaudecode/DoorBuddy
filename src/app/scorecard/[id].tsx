@@ -60,6 +60,8 @@ export default function ScorecardScreen() {
   const [error, setError] = useState<string | null>(null);
   const [transcriptOpen, setTranscriptOpen] = useState(false);
   const [highlight, setHighlight] = useState<number | null>(null);
+  // Hick's law: the four things a rep needs show first; the rest waits behind one tap.
+  const [expanded, setExpanded] = useState(false);
 
   if (!record) {
     return (
@@ -122,10 +124,27 @@ export default function ScorecardScreen() {
           <Button label="Score it now" onPress={rescore} loading={rescoring} />
         </Card>
       ) : (
-        <ScoreBody sc={sc} win={win} look={look} onShowLine={showLine} />
+        <ScoreBody sc={sc} win={win} look={look} onShowLine={showLine} expanded={expanded} />
       )}
 
-      <Transcript record={record} open={transcriptOpen} onToggle={() => setTranscriptOpen(!transcriptOpen)} highlight={highlight} />
+      {sc ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+          onPress={() => setExpanded(!expanded)}
+          style={({ pressed }) => [styles.more, pressed && { borderBottomWidth: 2, transform: [{ translateY: 2 }] }]}
+        >
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[type.bodyBold, { color: colors.accent }]}>{expanded ? "Hide the full breakdown" : "See the full breakdown"}</Text>
+            {!expanded ? <Text style={[type.small, { color: colors.muted }]}>What you said, how far you got, patience, transcript</Text> : null}
+          </View>
+          <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={20} color={colors.accent} />
+        </Pressable>
+      ) : null}
+
+      {!sc || expanded ? (
+        <Transcript record={record} open={transcriptOpen} onToggle={() => setTranscriptOpen(!transcriptOpen)} highlight={highlight} />
+      ) : null}
 
       {isFirst ? (
         <Card style={{ flexDirection: "row", gap: space.md, alignItems: "center" }}>
@@ -140,7 +159,7 @@ export default function ScorecardScreen() {
   );
 }
 
-function ScoreBody({ sc, win, look, onShowLine }: { sc: Scorecard; win: boolean; look: ReturnType<typeof recordDoor>; onShowLine: (i: number) => void }) {
+function ScoreBody({ sc, win, look, onShowLine, expanded }: { sc: Scorecard; win: boolean; look: ReturnType<typeof recordDoor>; onShowLine: (i: number) => void; expanded: boolean }) {
   const g = grade(sc.total / 100);
   const d = DIFFICULTY[sc.difficulty];
   const ms = milestonesOf(sc);
@@ -201,6 +220,8 @@ function ScoreBody({ sc, win, look, onShowLine }: { sc: Scorecard; win: boolean;
         </Bubble>
       </View>
 
+      {expanded ? (
+        <>
       {sc.tip.their_line ? (
         <Card>
           <Label>{win ? "What could have gone better" : "Where you lost them"}</Label>
@@ -288,6 +309,8 @@ function ScoreBody({ sc, win, look, onShowLine }: { sc: Scorecard; win: boolean;
           </View>
         </View>
       </Card>
+        </>
+      ) : null}
     </>
   );
 }
@@ -340,6 +363,7 @@ function Transcript({ record, open, onToggle, highlight }: { record: KnockRecord
 
 const styles = StyleSheet.create({
   hero: { alignItems: "center", gap: space.sm, paddingTop: space.sm },
+  more: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg, borderRadius: radius.lg, borderWidth: 2, borderBottomWidth: 4, borderColor: colors.border },
   outcome: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: radius.pill, marginTop: space.sm },
   outcomeText: { fontFamily: font.heavy, fontSize: 24 },
   summaryRow: { flexDirection: "row", alignItems: "center", gap: space.md },

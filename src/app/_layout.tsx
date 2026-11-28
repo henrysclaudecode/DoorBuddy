@@ -20,6 +20,7 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
           <Stack.Screen name="knock" options={{ presentation: "fullScreenModal", gestureEnabled: false }} />
           <Stack.Screen name="scorecard/[id]" options={{ presentation: "card" }} />
+          <Stack.Screen name="drills" options={{ presentation: "card" }} />
         </Stack>
       </StoreProvider>
     </SafeAreaProvider>

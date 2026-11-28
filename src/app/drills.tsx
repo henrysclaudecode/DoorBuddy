@@ -1,20 +1,21 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { Coach } from "../../components/Coach";
-import { DoorBadge } from "../../components/Door";
-import { Bubble, Button, ErrorText, FeedbackPanel, LessonBar, Screen } from "../../components/ui";
-import { Waveform } from "../../components/Waveform";
-import { track } from "../../lib/analytics";
-import { api } from "../../lib/api";
-import { DRILL_SECONDS, DRILLS_PER_DAY, dailyDrills } from "../../lib/content";
-import { doorFor } from "../../lib/doors";
-import { dateKey } from "../../lib/stats";
-import { useStore } from "../../lib/store";
-import { colors, font, radius, space, type } from "../../lib/theme";
-import type { DrillResult } from "../../lib/types";
-import { playbackMode, useMic } from "../../lib/useMic";
-import { deviceVoice } from "../../lib/voice";
+import { Coach } from "../components/Coach";
+import { DoorBadge } from "../components/Door";
+import { router } from "expo-router";
+import { Bubble, Button, ErrorText, FeedbackPanel, LessonBar, LessonHeader, Screen } from "../components/ui";
+import { Waveform } from "../components/Waveform";
+import { track } from "../lib/analytics";
+import { api } from "../lib/api";
+import { DRILL_SECONDS, DRILLS_PER_DAY, dailyDrills } from "../lib/content";
+import { doorFor } from "../lib/doors";
+import { dateKey } from "../lib/stats";
+import { useStore } from "../lib/store";
+import { colors, font, radius, space, type } from "../lib/theme";
+import type { DrillResult } from "../lib/types";
+import { playbackMode, useMic } from "../lib/useMic";
+import { deviceVoice } from "../lib/voice";
 
 const DRILL_VOICE = { id: 1, gender: "male" as const, accent: "Midwestern" };
 const now = () => Date.now();
@@ -84,8 +85,7 @@ export default function Drills() {
   if (results.length >= DRILLS_PER_DAY && stage !== "rated") {
     const strong = results.filter((r) => r.rating === "strong").length;
     return (
-      <Screen>
-        <LessonBar value={1} color={colors.win} label="All drills done" />
+      <Screen header={<LessonHeader closeIcon="arrow-back" onClose={() => router.back()} value={1} color={colors.win} label="All drills done" />}>
         <View style={styles.done}>
           <Coach size={120} mood="cheer" />
           <Text style={[type.hero, { textAlign: "center" }]}>Drills done for today</Text>
@@ -118,7 +118,7 @@ export default function Drills() {
     ) : null;
 
   return (
-    <Screen header={<View style={{ paddingTop: space.sm }}><LessonBar value={progress} label={`${results.length} of ${DRILLS_PER_DAY} drills done`} /></View>} footer={footer}>
+    <Screen header={<LessonHeader closeIcon="arrow-back" onClose={() => router.back()} value={progress} label={`${results.length} of ${DRILLS_PER_DAY} drills done`} />} footer={footer}>
       <View style={{ gap: space.xs }}>
         <Text style={[type.meta, { color: colors.accent }]}>Drill {index + 1} of {DRILLS_PER_DAY}</Text>
         <Text style={type.title}>Answer the homeowner</Text>

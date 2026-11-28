@@ -76,7 +76,7 @@ export default function Home() {
 
       <Button label="Knock" icon="hand-left" onPress={knock} style={{ minHeight: 60 }} />
 
-      <Card onPress={() => router.push("/(tabs)/drills")} label="Daily drills" style={styles.drills}>
+      <Card onPress={() => router.push("/drills")} label="Daily drills" style={styles.drills}>
         <View style={styles.drillIcon}><Ionicons name="albums" size={22} color={colors.accent} /></View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={type.bodyBold}>Daily drills</Text>
