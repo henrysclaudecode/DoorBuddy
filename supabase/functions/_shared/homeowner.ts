@@ -16,6 +16,7 @@ export interface Turn {
   delta?: number;
   reason?: string;
   trustFlag?: string | null;
+  concern?: boolean; // homeowner turns: real concern revealed by now
 }
 
 export const TurnSchema = z.object({

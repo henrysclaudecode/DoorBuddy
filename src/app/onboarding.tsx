@@ -1,17 +1,29 @@
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { Coach } from "../components/Coach";
 import { Door } from "../components/Door";
 import { IndustryPicker, RolePicker } from "../components/ProfilePicker";
-import { Button, Label, Screen, TopProgress } from "../components/ui";
+import { Bubble, Button, LessonHeader, Screen } from "../components/ui";
 import { track } from "../lib/analytics";
 import { backendConfigured } from "../lib/api";
+import { doorFor } from "../lib/doors";
 import { useStore } from "../lib/store";
 import { colors, space, type } from "../lib/theme";
 import { ensureMicPermission } from "../lib/useMic";
 
 const STEPS = 4;
+const FIRST_DOOR = doorFor("first-door");
+
+/** Coach Rae asks; the answer options sit below (Duolingo onboarding). */
+function CoachSays({ children, mood }: { children: string; mood?: "smile" | "cheer" }) {
+  return (
+    <View style={styles.coachRow}>
+      <Coach size={88} mood={mood} />
+      <Bubble style={{ flex: 1 }}><Text style={type.bodyBold}>{children}</Text></Bubble>
+    </View>
+  );
+}
 
 export default function Onboarding() {
   const { state, update } = useStore();
@@ -41,60 +53,53 @@ export default function Onboarding() {
     step === 2 ? (micDenied
       ? <Button label="Continue by typing" onPress={() => setStep(3)} />
       : <><Button label="Allow microphone" icon="mic" onPress={askMic} /><Button label="Not now, I'll type" variant="ghost" onPress={() => { setMicDenied(true); setStep(3); }} /></>) :
-    <Button label="Knock" variant="accent" onPress={firstKnock} />;
+    <Button label="Knock on the door" onPress={firstKnock} />;
 
   return (
-    <Screen footer={footer}>
-      <TopProgress step={step} total={STEPS} onBack={step > 0 ? () => setStep(step - 1) : undefined} />
-
+    <Screen
+      header={<LessonHeader closeIcon="arrow-back" onClose={step > 0 ? () => setStep(step - 1) : undefined} value={(step + 1) / STEPS} label={`Step ${step + 1} of ${STEPS}`} />}
+      footer={footer}
+    >
       {step === 0 && (
         <>
-          <View style={styles.head}>
-            <Text style={type.title}>What do you knock for?</Text>
-            <Text style={type.small}>Homeowners, objections and what counts as a win all follow your industry. Change it any time.</Text>
-          </View>
-          {!backendConfigured && <Text style={[type.small, { color: colors.loss }]}>Backend not configured: copy .env.example to .env and restart Expo.</Text>}
+          <CoachSays>Hey, I'm Rae, your field coach. What do you knock for?</CoachSays>
+          {!backendConfigured && <Text style={[type.small, { color: colors.loss }]}>Backend not configured: copy .env.example to .env and restart Expo</Text>}
           <IndustryPicker value={profile} onPicked={setIndustry} />
         </>
       )}
 
       {step === 1 && (
         <>
-          <View style={styles.head}>
-            <Text style={type.title}>Who are you at the door?</Text>
-            <Text style={type.small}>It changes what homeowners push on.</Text>
-          </View>
+          <CoachSays>Who are you at the door? It changes what homeowners push on.</CoachSays>
           <RolePicker value={profile?.role} onPicked={(role) => update((s) => ({ ...s, profile: { ...s.profile!, role } }))} />
         </>
       )}
 
       {step === 2 && (
-        <View style={styles.center}>
-          <View style={styles.micOrb}><Ionicons name="mic" size={44} color={colors.accent} /></View>
-          <Text style={[type.title, { textAlign: "center" }]}>You talk.{"\n"}They answer.</Text>
-          <Text style={[type.body, { textAlign: "center", color: colors.muted }]}>
-            Practice happens out loud, like a real doorstep. The mic is only on during your turn, and nothing is ever recorded at real doors.
-          </Text>
-          {micDenied ? <Text style={[type.small, { color: colors.loss, textAlign: "center" }]}>No mic access. You can type instead and turn the mic on later in iOS Settings.</Text> : null}
-        </View>
+        <>
+          <CoachSays>We practice out loud, like a real doorstep. Your mic is only on during your turn.</CoachSays>
+          <View style={styles.note}>
+            <Text style={type.bodyBold}>Nothing is ever recorded at real doors</Text>
+            <Text style={type.small}>You talk to practice homeowners only. Your words are turned into text so they can answer, and your audio isn't saved unless you turn that on.</Text>
+          </View>
+          {micDenied ? <Text style={[type.small, { color: colors.loss }]}>No mic access. You can type instead and turn the mic on later in iOS Settings</Text> : null}
+        </>
       )}
 
       {step === 3 && (
-        <View style={styles.center}>
-          <Door open={false} size={0.8} />
-          <Label color={colors.accent}>Your first door</Label>
-          <Text style={[type.title, { textAlign: "center" }]}>Someone's home.</Text>
-          <Text style={[type.body, { textAlign: "center", color: colors.muted }]}>
-            Get past the brush-off, find what's really bothering them, then ask for a specific time. No account needed.
-          </Text>
-        </View>
+        <>
+          <CoachSays mood="cheer">Someone's home. Get past the brush-off, find what's really bugging them, then ask for a time.</CoachSays>
+          <View style={{ alignItems: "center", paddingTop: space.lg }}>
+            <Door look={FIRST_DOOR} size={0.85} />
+          </View>
+          <Text style={[type.small, { textAlign: "center" }]}>Your first door always leans easy. No account needed.</Text>
+        </>
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  head: { gap: space.sm, marginTop: space.sm },
-  center: { alignItems: "center", gap: space.lg, paddingTop: space.xxl },
-  micOrb: { width: 120, height: 120, borderRadius: 60, backgroundColor: colors.accentSoft, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(242,163,58,0.35)" },
+  coachRow: { flexDirection: "row", alignItems: "center", gap: space.lg, paddingTop: space.sm },
+  note: { gap: space.xs, padding: space.lg, borderRadius: 18, backgroundColor: colors.sunken },
 });

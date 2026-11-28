@@ -62,7 +62,7 @@ export default function Settings() {
 
   return (
     <Screen>
-      <Text style={type.title}>Settings</Text>
+      <Text style={type.hero}>Settings</Text>
 
       <ListGroup title="Practice">
         <ListRow icon={INDUSTRY_ICONS[p?.industry ?? "other"] ?? "briefcase-outline"} label="Industry" value={p?.industryLabel} onPress={() => setSheet("industry")} />

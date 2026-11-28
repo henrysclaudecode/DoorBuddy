@@ -20,7 +20,7 @@ serve(async ({ req, db, user }) => {
     .eq("id", knockId).eq("user_id", user.id).single();
   if (!knock) throw new HttpError(404, "Knock not found");
   if (knock.status !== "live") {
-    return json({ reply: null, ended: true, outcome: knock.outcome, ending: knock.ending });
+    return json({ reply: null, ended: true, outcome: knock.outcome, ending: knock.ending, concernRevealed: (knock.turns as Turn[]).some((t) => t.concern) });
   }
 
   const persona = knock.persona as Persona;
@@ -37,6 +37,8 @@ serve(async ({ req, db, user }) => {
   });
 
   const applied = applyTurn(knock.patience, result, elapsedMs);
+  // Sticky: once the real concern is out, it stays out. Shown live as a milestone.
+  const concernRevealed = result.concern_revealed || (knock.turns as Turn[]).some((t) => t.concern);
   turns[turns.length - 1].trustFlag = result.trust_flag;
   turns.push({
     speaker: "homeowner",
@@ -45,6 +47,7 @@ serve(async ({ req, db, user }) => {
     patience: applied.patience,
     delta: applied.patience - knock.patience,
     reason: result.patience_reason,
+    concern: concernRevealed,
   });
 
   const { error } = await db.from("knocks").update({
@@ -64,5 +67,6 @@ serve(async ({ req, db, user }) => {
     outcome: applied.outcome,
     ending: applied.ending,
     slam: applied.status === "ended" && applied.outcome === "loss" && applied.patience <= 10,
+    concernRevealed,
   });
 });

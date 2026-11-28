@@ -76,6 +76,7 @@ export interface TurnReply {
   outcome: "win" | "loss" | null;
   ending: string | null;
   slam?: boolean;
+  concernRevealed?: boolean;
 }
 
 export const api = {

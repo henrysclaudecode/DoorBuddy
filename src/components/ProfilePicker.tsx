@@ -2,7 +2,7 @@ import { useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 import { api } from "../lib/api";
 import { INDUSTRIES, ROLES } from "../lib/content";
-import { colors, radius, space } from "../lib/theme";
+import { colors, font, radius, space } from "../lib/theme";
 import type { Profile, Role } from "../lib/types";
 import { Button, ErrorText, type IconName, OptionRow, Tile } from "./ui";
 
@@ -18,7 +18,7 @@ export const INDUSTRY_ICONS: Record<string, IconName> = {
 
 const ROLE_ICONS: Record<Role, IconName> = { company: "briefcase-outline", owner: "storefront-outline" };
 
-/** 2-column icon tiles (Brilliant) plus a typed "Something else", validated server-side. */
+/** Tactile icon tiles plus a typed "Something else", validated server-side. */
 export function IndustryPicker({ value, onPicked }: { value: Profile | null; onPicked: (industry: string, label: string) => void }) {
   const [otherOpen, setOtherOpen] = useState(value?.industry === "other");
   const [other, setOther] = useState(value?.industry === "other" ? value.industryLabel : "");
@@ -44,19 +44,13 @@ export function IndustryPicker({ value, onPicked }: { value: Profile | null; onP
     <View style={{ gap: space.md }}>
       <View style={styles.grid}>
         {INDUSTRIES.map((i) => (
-          <Tile
-            key={i.key}
-            title={i.label}
-            icon={INDUSTRY_ICONS[i.key]}
-            selected={value?.industry === i.key && !otherOpen}
-            onPress={() => { setOtherOpen(false); onPicked(i.key, i.label); }}
-          />
+          <Tile key={i.key} title={i.label} icon={INDUSTRY_ICONS[i.key]} selected={value?.industry === i.key && !otherOpen} onPress={() => { setOtherOpen(false); onPicked(i.key, i.label); }} />
         ))}
       </View>
       <OptionRow
         icon={INDUSTRY_ICONS.other}
         title="Something else"
-        description={value?.industry === "other" ? value.industryLabel : "Gutters, lawn care, security, fencing…"}
+        description={value?.industry === "other" ? value.industryLabel : "Gutters, lawn care, security, fencing"}
         selected={otherOpen}
         onPress={() => setOtherOpen(true)}
       />
@@ -66,10 +60,9 @@ export function IndustryPicker({ value, onPicked }: { value: Profile | null; onP
             value={other}
             onChangeText={setOther}
             placeholder="e.g. gutter cleaning"
-            placeholderTextColor={colors.faint}
+            placeholderTextColor={colors.muted}
             maxLength={60}
             autoCapitalize="none"
-            autoFocus={!value || value.industry !== "other"}
             returnKeyType="done"
             onSubmitEditing={checkOther}
             style={styles.input}
@@ -95,5 +88,5 @@ export function RolePicker({ value, onPicked }: { value: Role | undefined; onPic
 
 const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  input: { backgroundColor: colors.surface, color: colors.text, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: space.lg, fontSize: 16 },
+  input: { backgroundColor: colors.sunken, color: colors.text, borderRadius: radius.md, borderWidth: 2, borderColor: colors.border, padding: space.lg, fontSize: 16, fontFamily: font.regular },
 });

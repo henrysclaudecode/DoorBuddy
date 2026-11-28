@@ -1,24 +1,18 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, space, type } from "../lib/theme";
+import { colors, font, space, type } from "../lib/theme";
 import { Label } from "./ui";
 
 export interface Bar {
   key: string;
-  label: string; // x label
+  label: string;
   value: number | null; // null = no data (gap, not zero)
-  detail: string; // tooltip text on tap
-  highlight?: string; // optional callout, e.g. "You lost them here"
+  detail: string; // shown on tap
+  highlight?: string; // callout text; never color alone
 }
 
-/**
- * Single-series bar chart: thin bars with rounded data ends, recessive grid,
- * one y-scale, tap a bar for its exact value. The highlighted bar carries a text
- * callout, so it never relies on color alone.
- */
-export function BarChart({ bars, max = 100, height = 140, title, unit = "" }: {
-  bars: Bar[]; max?: number; height?: number; title: string; unit?: string;
-}) {
+/** Single-series bars: one y-scale, muted grid, rounded data ends, tap for the exact value. */
+export function BarChart({ bars, max = 100, height = 132, title, unit = "" }: { bars: Bar[]; max?: number; height?: number; title: string; unit?: string }) {
   const [active, setActive] = useState<string | null>(null);
   const activeBar = bars.find((b) => b.key === active);
   const highlighted = bars.find((b) => b.highlight);
@@ -27,7 +21,7 @@ export function BarChart({ bars, max = 100, height = 140, title, unit = "" }: {
     <View style={{ gap: space.sm }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
         <Label>{title}</Label>
-        <Text style={type.small}>{activeBar ? activeBar.detail : "Tap a bar"}</Text>
+        <Text style={[type.small, { color: colors.muted }]}>{activeBar ? activeBar.detail : "Tap a bar"}</Text>
       </View>
       <View style={{ height, flexDirection: "row" }}>
         <View style={styles.axis}>
@@ -36,11 +30,12 @@ export function BarChart({ bars, max = 100, height = 140, title, unit = "" }: {
           <Text style={styles.tick}>0</Text>
         </View>
         <View style={{ flex: 1 }}>
-          {[0, 0.5].map((f) => <View key={f} style={[styles.grid, { top: f * height }]} />)}
-          <View style={[styles.grid, styles.baseline, { top: height - 1 }]} />
+          <View style={[styles.grid, { top: 0 }]} />
+          <View style={[styles.grid, { top: height / 2 }]} />
+          <View style={[styles.grid, styles.baseline, { top: height - 2 }]} />
           <View style={styles.bars}>
             {bars.map((b) => {
-              const h = b.value == null ? 0 : Math.max(3, (b.value / max) * (height - 2));
+              const h = b.value == null ? 0 : Math.max(4, (b.value / max) * (height - 2));
               const isActive = b.key === active;
               return (
                 <Pressable
@@ -50,22 +45,19 @@ export function BarChart({ bars, max = 100, height = 140, title, unit = "" }: {
                   onPress={() => setActive(isActive ? null : b.key)}
                   style={styles.hit}
                 >
-                  <View style={[
-                    styles.bar,
-                    { height: h, backgroundColor: b.highlight ? colors.loss : colors.accent, opacity: active && !isActive ? 0.45 : 1 },
-                  ]} />
+                  <View style={[styles.bar, { height: h, backgroundColor: b.highlight ? colors.loss : colors.accent, opacity: active && !isActive ? 0.35 : 1 }]} />
                 </Pressable>
               );
             })}
           </View>
         </View>
       </View>
-      <View style={{ flexDirection: "row", marginLeft: 34 }}>
+      <View style={{ flexDirection: "row", marginLeft: 44 }}>
         {bars.map((b) => <Text key={b.key} numberOfLines={1} style={[styles.xLabel, { flex: 1 }]}>{b.label}</Text>)}
       </View>
       {highlighted ? (
-        <Text style={[type.small, { color: colors.text }]}>
-          <Text style={{ color: colors.loss, fontWeight: "800" }}>▲ {highlighted.highlight}</Text>  {highlighted.detail}
+        <Text style={type.small}>
+          <Text style={{ color: colors.loss, fontFamily: font.bold }}>▲ {highlighted.highlight}</Text>  {highlighted.detail}
         </Text>
       ) : null}
     </View>
@@ -73,12 +65,12 @@ export function BarChart({ bars, max = 100, height = 140, title, unit = "" }: {
 }
 
 const styles = StyleSheet.create({
-  axis: { width: 34, justifyContent: "space-between", paddingRight: 6 },
-  tick: { color: colors.faint, fontSize: 10, textAlign: "right" },
-  grid: { position: "absolute", left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-  baseline: { backgroundColor: colors.faint },
+  axis: { width: 44, justifyContent: "space-between", paddingRight: 6 },
+  tick: { color: colors.muted, fontSize: 11, textAlign: "right", fontFamily: font.regular },
+  grid: { position: "absolute", left: 0, right: 0, height: 1, backgroundColor: colors.border },
+  baseline: { height: 2, backgroundColor: colors.borderStrong },
   bars: { flex: 1, flexDirection: "row", alignItems: "flex-end", gap: 2 },
   hit: { flex: 1, height: "100%", justifyContent: "flex-end", alignItems: "center" },
-  bar: { width: "62%", maxWidth: 22, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  xLabel: { color: colors.faint, fontSize: 10, textAlign: "center" },
+  bar: { width: "56%", maxWidth: 22, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
+  xLabel: { color: colors.muted, fontSize: 11, textAlign: "center", fontFamily: font.regular },
 });
