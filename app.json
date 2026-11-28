@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "Foot in the Door",
+    "slug": "foot-in-the-door",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.footinthedoor.beta",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Foot in the Door uses your microphone so you can talk to practice homeowners. It is only on during your turn."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Foot in the Door uses your microphone so you can talk to practice homeowners. It is only on during your turn."
+        }
+      ],
+      "expo-notifications",
+      "expo-font",
+      "expo-asset"
+    ],
+    "scheme": "footinthedoor",
+    "backgroundColor": "#14110F",
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

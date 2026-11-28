@@ -1,0 +1,24 @@
+# Supabase CLI config for Foot in the Door.
+# Only the parts the MVP relies on are listed; everything else uses CLI defaults.
+project_id = "foot-in-the-door"
+
+[auth]
+# The MVP signs every device in anonymously (no account screen yet).
+enable_anonymous_sign_ins = true
+
+[functions.knock-start]
+verify_jwt = true
+[functions.knock-turn]
+verify_jwt = true
+[functions.knock-score]
+verify_jwt = true
+[functions.transcribe]
+verify_jwt = true
+[functions.validate-industry]
+verify_jwt = true
+[functions.drill-rate]
+verify_jwt = true
+[functions.tts]
+verify_jwt = true
+[functions.delete-account]
+verify_jwt = true
