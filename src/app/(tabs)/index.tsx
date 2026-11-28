@@ -1,26 +1,30 @@
+import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import * as Haptics from "expo-haptics";
+import { Door } from "../../components/Door";
 import { GoalsCard } from "../../components/GoalsCard";
-import { Card, Screen, Segmented } from "../../components/ui";
+import { Button, Card, Label, OptionRow, Screen, Sheet } from "../../components/ui";
 import { DRILLS_PER_DAY } from "../../lib/content";
 import { dateKey } from "../../lib/stats";
 import { useStore } from "../../lib/store";
-import { colors, space, type } from "../../lib/theme";
+import { colors, radius, space, type } from "../../lib/theme";
 import type { DifficultyPick } from "../../lib/types";
 
-const DIFFICULTIES: { key: DifficultyPick; label: string }[] = [
-  { key: "random", label: "Random" },
-  { key: "easy", label: "Easy" },
-  { key: "medium", label: "Medium" },
-  { key: "hard", label: "Hard" },
+const DIFFICULTIES: { key: DifficultyPick; label: string; description: string }[] = [
+  { key: "random", label: "Random", description: "Like real doors: you won't know who's behind it." },
+  { key: "easy", label: "Easy", description: "Tough at first, warms up to a relevant, honest pitch." },
+  { key: "medium", label: "Medium", description: "Guarded. Needs relevance and a real answer to their concern." },
+  { key: "hard", label: "Hard", description: "Tests you, cuts off rambling, rarely books." },
 ];
 
 export default function Home() {
   const { state } = useStore();
   const [difficulty, setDifficulty] = useState<DifficultyPick>("random");
+  const [picking, setPicking] = useState(false);
   const drillsDone = state.drills.date === dateKey(new Date()) ? state.drills.results.length : 0;
+  const current = DIFFICULTIES.find((d) => d.key === difficulty)!;
 
   const knock = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
@@ -29,47 +33,53 @@ export default function Home() {
 
   return (
     <Screen>
-      <View style={{ gap: 4 }}>
-        <Text style={type.title}>Foot in the Door</Text>
-        <Text style={type.small}>{state.profile?.industryLabel} · {state.profile?.role === "owner" ? "Business owner" : "Company rep"}</Text>
+      <View style={{ gap: 6 }}>
+        <Label>{state.profile?.industryLabel} · {state.profile?.role === "owner" ? "Owner" : "Company rep"}</Label>
+        <Text style={type.hero}>Ready to knock?</Text>
       </View>
 
-      <View style={styles.hero}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Knock on a new door"
-          onPress={knock}
-          style={({ pressed }) => [styles.knock, pressed && { transform: [{ scale: 0.96 }] }]}
-        >
-          <Text style={styles.knockText}>Knock</Text>
-          <Text style={styles.knockSub}>New homeowner every door</Text>
+      <Card style={styles.hero}>
+        <View style={styles.glow} />
+        <Door open={false} size={0.6} />
+        <Pressable accessibilityRole="button" accessibilityLabel={`Homeowner difficulty: ${current.label}. Change`} onPress={() => setPicking(true)} style={styles.picker}>
+          <Text style={type.small}>Homeowner</Text>
+          <Text style={[type.body, { fontWeight: "700" }]}>{current.label}</Text>
+          <Ionicons name="chevron-down" size={16} color={colors.muted} />
         </Pressable>
-        <View style={{ alignSelf: "stretch", gap: space.sm }}>
-          <Segmented options={DIFFICULTIES} value={difficulty} onChange={setDifficulty} />
-          <Text style={[type.small, { textAlign: "center" }]}>The homeowner's real difficulty is revealed on the scorecard.</Text>
+        <Button label="Knock" variant="accent" onPress={knock} style={{ alignSelf: "stretch" }} />
+        <Text style={[type.small, { textAlign: "center" }]}>A new homeowner every door. Their difficulty is revealed on the scorecard.</Text>
+      </Card>
+
+      <GoalsCard onPress={() => router.push("/(tabs)/history")} />
+
+      <Card onPress={() => router.push("/(tabs)/drills")} label="Daily drills" style={styles.drills}>
+        <View style={styles.drillIcon}><Ionicons name="albums" size={20} color={colors.accent} /></View>
+        <View style={{ flex: 1, gap: 6 }}>
+          <Text style={type.h2}>Daily drills</Text>
+          <View style={{ flexDirection: "row", gap: 5 }} accessibilityLabel={`${drillsDone} of ${DRILLS_PER_DAY} done today`}>
+            {Array.from({ length: DRILLS_PER_DAY }).map((_, i) => (
+              <View key={i} style={[styles.dot, { backgroundColor: i < drillsDone ? colors.accent : colors.border }]} />
+            ))}
+          </View>
         </View>
-      </View>
+        <Text style={type.small}>{drillsDone >= DRILLS_PER_DAY ? "Done" : `${drillsDone}/${DRILLS_PER_DAY}`}</Text>
+        <Ionicons name="chevron-forward" size={18} color={colors.faint} />
+      </Card>
 
-      <GoalsCard />
-
-      <Pressable onPress={() => router.push("/(tabs)/drills")} accessibilityRole="button">
-        <Card>
-          <Text style={type.label}>Daily drills</Text>
-          <Text style={type.body}>
-            {drillsDone >= DRILLS_PER_DAY ? "All 5 done today. Nice." : `${drillsDone} of ${DRILLS_PER_DAY} objection flashcards done today →`}
-          </Text>
-        </Card>
-      </Pressable>
+      <Sheet visible={picking} onClose={() => setPicking(false)} title="Who opens the door?">
+        {DIFFICULTIES.map((d) => (
+          <OptionRow key={d.key} title={d.label} description={d.description} selected={d.key === difficulty} onPress={() => { setDifficulty(d.key); setPicking(false); }} />
+        ))}
+      </Sheet>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: "center", gap: space.xl, paddingVertical: space.lg },
-  knock: {
-    width: 220, height: 220, borderRadius: 110, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center",
-    shadowColor: colors.accent, shadowOpacity: 0.5, shadowRadius: 30, shadowOffset: { width: 0, height: 0 }, elevation: 12,
-  },
-  knockText: { fontSize: 40, fontWeight: "900", color: colors.accentText, letterSpacing: -1 },
-  knockSub: { fontSize: 13, color: colors.accentText, opacity: 0.75, marginTop: 4 },
+  hero: { alignItems: "center", paddingTop: space.xl, gap: space.lg, overflow: "hidden" },
+  glow: { position: "absolute", top: -80, width: 260, height: 260, borderRadius: 130, backgroundColor: "rgba(242,163,58,0.08)" },
+  picker: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: 10, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: colors.surface2 },
+  drills: { flexDirection: "row", alignItems: "center", gap: space.md },
+  drillIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.accentSoft, alignItems: "center", justifyContent: "center" },
+  dot: { flex: 1, maxWidth: 28, height: 5, borderRadius: 3 },
 });

@@ -5,7 +5,7 @@ import { colors } from "../../lib/theme";
 
 function icon(name: keyof typeof Ionicons.glyphMap) {
   return function TabIcon({ color, size }: { color: ColorValue; size: number }) {
-    return <Ionicons name={name} color={color as string} size={size} />;
+    return <Ionicons name={name} color={color as string} size={size - 2} />;
   };
 }
 
@@ -14,14 +14,15 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.accent,
+        tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.faint,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+        tabBarLabelStyle: { fontSize: 10, fontWeight: "700", letterSpacing: 0.4 },
+        tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.border },
       }}
     >
       <Tabs.Screen name="index" options={{ title: "Knock", tabBarIcon: icon("home") }} />
-      <Tabs.Screen name="drills" options={{ title: "Drills", tabBarIcon: icon("flash") }} />
-      <Tabs.Screen name="history" options={{ title: "History", tabBarIcon: icon("stats-chart") }} />
+      <Tabs.Screen name="drills" options={{ title: "Drills", tabBarIcon: icon("albums") }} />
+      <Tabs.Screen name="history" options={{ title: "Progress", tabBarIcon: icon("stats-chart") }} />
       <Tabs.Screen name="settings" options={{ title: "Settings", tabBarIcon: icon("settings-sharp") }} />
     </Tabs>
   );

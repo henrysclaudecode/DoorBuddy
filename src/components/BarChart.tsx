@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, space, type } from "../lib/theme";
+import { Label } from "./ui";
 
 export interface Bar {
   key: string;
@@ -25,7 +26,7 @@ export function BarChart({ bars, max = 100, height = 140, title, unit = "" }: {
   return (
     <View style={{ gap: space.sm }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <Text style={type.label}>{title}</Text>
+        <Label>{title}</Label>
         <Text style={type.small}>{activeBar ? activeBar.detail : "Tap a bar"}</Text>
       </View>
       <View style={{ height, flexDirection: "row" }}>
@@ -74,8 +75,8 @@ export function BarChart({ bars, max = 100, height = 140, title, unit = "" }: {
 const styles = StyleSheet.create({
   axis: { width: 34, justifyContent: "space-between", paddingRight: 6 },
   tick: { color: colors.faint, fontSize: 10, textAlign: "right" },
-  grid: { position: "absolute", left: 0, right: 0, height: 1, backgroundColor: colors.border, opacity: 0.5 },
-  baseline: { opacity: 1 },
+  grid: { position: "absolute", left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+  baseline: { backgroundColor: colors.faint },
   bars: { flex: 1, flexDirection: "row", alignItems: "flex-end", gap: 2 },
   hit: { flex: 1, height: "100%", justifyContent: "flex-end", alignItems: "center" },
   bar: { width: "62%", maxWidth: 22, borderTopLeftRadius: 4, borderTopRightRadius: 4 },

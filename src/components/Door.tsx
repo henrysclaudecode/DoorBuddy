@@ -49,11 +49,11 @@ export function Door({ open, speaking, size = 1 }: { open: boolean; speaking?: b
 }
 
 const styles = StyleSheet.create({
-  light: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.accent, marginBottom: 10, shadowColor: colors.accent, shadowOpacity: 1, shadowRadius: 24, shadowOffset: { width: 0, height: 0 } },
-  frame: { backgroundColor: "#2A211B", borderTopLeftRadius: 6, borderTopRightRadius: 6, alignItems: "center", justifyContent: "flex-end", paddingTop: 8 },
+  light: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.accent, marginBottom: 10, shadowColor: colors.accent, shadowOpacity: 1, shadowRadius: 24, shadowOffset: { width: 0, height: 0 } },
+  frame: { backgroundColor: "#1F242B", borderTopLeftRadius: 6, borderTopRightRadius: 6, alignItems: "center", justifyContent: "flex-end", paddingTop: 8 },
   gap: { position: "absolute", bottom: 0, backgroundColor: "#0B0908" },
   door: { backgroundColor: colors.door, borderWidth: 3, borderColor: colors.doorDark, padding: 14, gap: 14 },
   panel: { borderWidth: 3, borderColor: colors.doorDark, borderRadius: 3 },
   knob: { position: "absolute", right: 14, width: 12, height: 12, borderRadius: 6, backgroundColor: "#D7B46A" },
-  step: { height: 14, backgroundColor: "#3A322B", borderRadius: 3 },
+  step: { height: 12, backgroundColor: "#2A3038", borderRadius: 3 },
 });

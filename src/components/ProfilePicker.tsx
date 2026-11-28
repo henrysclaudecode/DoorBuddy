@@ -1,17 +1,30 @@
 import { useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, TextInput, View } from "react-native";
 import { api } from "../lib/api";
 import { INDUSTRIES, ROLES } from "../lib/content";
-import { colors, radius, space, type } from "../lib/theme";
+import { colors, radius, space } from "../lib/theme";
 import type { Profile, Role } from "../lib/types";
-import { Button, Chip, ErrorText } from "./ui";
+import { Button, ErrorText, type IconName, OptionRow, Tile } from "./ui";
 
-/** Industry picker with the typed "Other" option, validated server-side. */
+export const INDUSTRY_ICONS: Record<string, IconName> = {
+  solar: "sunny-outline",
+  pest: "bug-outline",
+  roofing: "home-outline",
+  cleaning: "sparkles-outline",
+  pressure: "water-outline",
+  windows: "grid-outline",
+  other: "add-circle-outline",
+};
+
+const ROLE_ICONS: Record<Role, IconName> = { company: "briefcase-outline", owner: "storefront-outline" };
+
+/** 2-column icon tiles (Brilliant) plus a typed "Something else", validated server-side. */
 export function IndustryPicker({ value, onPicked }: { value: Profile | null; onPicked: (industry: string, label: string) => void }) {
   const [otherOpen, setOtherOpen] = useState(value?.industry === "other");
   const [other, setOther] = useState(value?.industry === "other" ? value.industryLabel : "");
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const saved = value?.industry === "other" && value.industryLabel.toLowerCase() === other.trim().toLowerCase();
 
   const checkOther = async () => {
     setError(null);
@@ -29,12 +42,24 @@ export function IndustryPicker({ value, onPicked }: { value: Profile | null; onP
 
   return (
     <View style={{ gap: space.md }}>
-      <View style={styles.wrap}>
+      <View style={styles.grid}>
         {INDUSTRIES.map((i) => (
-          <Chip key={i.key} label={i.label} selected={value?.industry === i.key && !otherOpen} onPress={() => { setOtherOpen(false); onPicked(i.key, i.label); }} />
+          <Tile
+            key={i.key}
+            title={i.label}
+            icon={INDUSTRY_ICONS[i.key]}
+            selected={value?.industry === i.key && !otherOpen}
+            onPress={() => { setOtherOpen(false); onPicked(i.key, i.label); }}
+          />
         ))}
-        <Chip label="Other" selected={otherOpen} onPress={() => setOtherOpen(true)} />
       </View>
+      <OptionRow
+        icon={INDUSTRY_ICONS.other}
+        title="Something else"
+        description={value?.industry === "other" ? value.industryLabel : "Gutters, lawn care, security, fencing…"}
+        selected={otherOpen}
+        onPress={() => setOtherOpen(true)}
+      />
       {otherOpen ? (
         <View style={{ gap: space.sm }}>
           <TextInput
@@ -44,13 +69,14 @@ export function IndustryPicker({ value, onPicked }: { value: Profile | null; onP
             placeholderTextColor={colors.faint}
             maxLength={60}
             autoCapitalize="none"
+            autoFocus={!value || value.industry !== "other"}
             returnKeyType="done"
             onSubmitEditing={checkOther}
             style={styles.input}
             accessibilityLabel="Your industry"
           />
           <ErrorText message={error} />
-          <Button label={value?.industry === "other" && value.industryLabel === other ? "Saved" : "Use this industry"} variant="secondary" onPress={checkOther} loading={checking} disabled={!other.trim()} />
+          <Button label={saved ? "Saved" : "Use this industry"} variant="secondary" onPress={checkOther} loading={checking} disabled={!other.trim() || saved} />
         </View>
       ) : null}
     </View>
@@ -61,16 +87,13 @@ export function RolePicker({ value, onPicked }: { value: Role | undefined; onPic
   return (
     <View style={{ gap: space.sm }}>
       {ROLES.map((r) => (
-        <View key={r.key} style={{ gap: 4 }}>
-          <Chip label={r.label} selected={value === r.key} onPress={() => onPicked(r.key)} />
-          <Text style={[type.small, { marginLeft: space.sm }]}>{r.hint}</Text>
-        </View>
+        <OptionRow key={r.key} icon={ROLE_ICONS[r.key]} title={r.label} description={r.hint} selected={value === r.key} onPress={() => onPicked(r.key)} />
       ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  input: { backgroundColor: colors.surface2, color: colors.text, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: space.md, fontSize: 16 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  input: { backgroundColor: colors.surface, color: colors.text, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: space.lg, fontSize: 16 },
 });
